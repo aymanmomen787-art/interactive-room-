@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Interactive Virtual Room</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; font-family:Arial,sans-serif; }
+    #panel { position:fixed; z-index:9999; top:8px; left:8px; right:8px; max-width:660px;
+      background:rgba(35,46,42,.94); color:#fff; padding:10px; border-radius:10px;
+      box-shadow:0 3px 12px #0003; }
+    #design { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:7px; }
+    #vrControls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+    #design[hidden], button[hidden] { display:none !important; }
+    button { border:1px solid #ffffff45; border-radius:6px; padding:8px 10px; cursor:pointer;
+      font-size:13px; font-weight:600; background:#f0ece2; color:#2b302c; }
+    button:hover, button:focus-visible { background:#e4d5ab; }
+    button[aria-pressed="true"] { outline:2px solid #ebd18a; outline-offset:1px; }
+    #enter { background:#c7d6be; }
+    #status { font-size:12px; line-height:1.35; flex:1; min-width:120px; }
+    .small-label { font-size:12px; color:#e3e8df; font-weight:bold; margin:0 3px; }
+    @media (max-width:520px) { #panel{padding:7px} button{padding:7px;font-size:12px} #design{gap:4px} }
+  </style>
+</head>
+<body>
+  <div id="panel">
+    <div id="design" aria-label="Interior design controls">
+      <span class="small-label">Chairs</span>
+      <button id="red" onclick="color('#D94B45')" aria-pressed="true">Red</button>
+      <button id="mustard" onclick="color('#D4A52C')" aria-pressed="false">Mustard</button>
+      <span class="small-label">Layout</span>
+      <button id="layoutA" onclick="moveChair('A')" aria-pressed="true">Layout A</button>
+      <button id="layoutB" onclick="moveChair('B')" aria-pressed="false">Layout B</button>
+      <span class="small-label">Wall</span>
+      <button id="beige" onclick="wall('#E7DFD2')" aria-pressed="true">Beige</button>
+      <button id="sage" onclick="wall('#A8BBA2')" aria-pressed="false">Sage Green</button>
+      <button onclick="resetRoom()">Reset</button>
+    </div>
+    <div id="vrControls">
+      <button id="enter" disabled>Enter VR</button>
+      <button id="exit" hidden>Exit VR</button>
+      <button id="recenter" hidden>Recenter</button>
+      <span id="status" role="status" aria-live="polite">Loading scene…</span>
+    </div>
+  </div>
+
+  <a-scene vr-mode-ui="enabled: false" background="color: #D9E8F0">
+    <!-- Existing room: 5 x 4 x 3 m -->
+    <a-box position="0 -0.05 -2" width="5" height="0.1" depth="4" color="#D8C2A8"></a-box>
+    <a-box id="backWall" position="0 1.5 -4" width="5" height="3" depth="0.1" color="#E7DFD2"></a-box>
+    <a-box position="-2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
+    <a-box position="2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
+    <a-box position="0 3.05 -2" width="5" height="0.1" depth="4" color="#F4EFE7"></a-box>
+    <a-box position="0 0.01 -2.35" width="4" height="0.02" depth="2.45" color="#89947A"></a-box>
+
+    <!-- Chairs: colourable panels and legs -->
+    <a-entity id="chair" position="-1.25 0.02 -2.45">
+      <a-box class="chairColor" position="0 0.5 0" width="1" height="0.1" depth="1" color="#D94B45"></a-box>
+      <a-box class="chairColor" position="0 1 -0.45" width="1" height="1" depth="0.1" color="#D94B45"></a-box>
+      <a-box class="chairLeg" position="-0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="-0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+    </a-entity>
+    <a-entity id="chair2" position="1.25 0.02 -2.45">
+      <a-box class="chairColor" position="0 0.5 0" width="1" height="0.1" depth="1" color="#D94B45"></a-box>
+      <a-box class="chairColor" position="0 1 -0.45" width="1" height="1" depth="0.1" color="#D94B45"></a-box>
+      <a-box class="chairLeg" position="-0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="-0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+      <a-box class="chairLeg" position="0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#C93F39"></a-box>
+    </a-entity>
+
+    <a-entity id="table" position="0 0.02 -2.25">
+      <a-cylinder position="0 0.46 0" radius="0.45" height="0.08" color="#96735A"></a-cylinder>
+      <a-cylinder position="0 0.22 0" radius="0.10" height="0.44" color="#795942"></a-cylinder>
+      <a-cylinder position="0 0.025 0" radius="0.28" height="0.05" color="#795942"></a-cylinder>
+    </a-entity>
+    <a-camera id="view" position="0 1.6 0" look-controls="magicWindowTrackingEnabled: false" wasd-controls="acceleration: 18"></a-camera>
+  </a-scene>
+
+  <script>
+    // Change material colours and coordinates in the existing scene.
+    const $ = (selector) => document.querySelector(selector);
+    function selected(ids, active) {
+      ids.forEach(id => $('#'+id).setAttribute('aria-pressed', String(id===active)));
+    }
+    function color(c) {
+      document.querySelectorAll('.chairColor').forEach(e => e.setAttribute('color',c));
+      document.querySelectorAll('.chairLeg').forEach(e => e.setAttribute('color',c==='#D4A52C'?'#B88B20':'#C93F39'));
+      selected(['red','mustard'],c==='#D4A52C'?'mustard':'red');
+    }
+    function moveChair(layout) {
+      if(layout==='A') {
+        $('#chair').setAttribute('position',{x:-1.25,y:.02,z:-2.45});
+        $('#chair2').setAttribute('position',{x:1.25,y:.02,z:-2.45});
+        $('#chair').setAttribute('rotation','0 0 0'); $('#chair2').setAttribute('rotation','0 0 0');
+        $('#table').setAttribute('position','0 0.02 -2.25');
+      } else {
+        $('#chair').setAttribute('position',{x:-1.30,y:.02,z:-2.55});
+        $('#chair2').setAttribute('position',{x:1.30,y:.02,z:-2.55});
+        $('#chair').setAttribute('rotation','0 35 0'); $('#chair2').setAttribute('rotation','0 -35 0');
+        $('#table').setAttribute('position','0 0.02 -1.75');
+      }
+      selected(['layoutA','layoutB'],layout==='A'?'layoutA':'layoutB');
+    }
+    function wall(c) {
+      $('#backWall').setAttribute('color',c);
+      selected(['beige','sage'],c==='#A8BBA2'?'sage':'beige');
+    }
+    function resetRoom(){ color('#D94B45'); moveChair('A'); wall('#E7DFD2'); }
+
+    // Custom side-by-side stereo mode and rotational phone tracking.
+    const scene=$('a-scene'), view=$('#view'), enter=$('#enter'), exit=$('#exit'), recenter=$('#recenter'), status=$('#status');
+    function setupVR(){
+      const T=AFRAME.THREE, renderer=scene.renderer;
+      if(!renderer){status.textContent='3D renderer unavailable';return;}
+      const stereo=new T.StereoCamera(); stereo.eyeSep=.064; stereo.aspect=.5;
+      const renderOriginal=renderer.render.bind(renderer), size=new T.Vector2();
+      const viewport=new T.Vector4(), scissor=new T.Vector4();
+      const euler=new T.Euler(), q=new T.Quaternion(), zAxis=new T.Vector3(0,0,1);
+      const fix=new T.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
+      const rad=T.MathUtils.degToRad;
+      let active=false,saved=null,raw=null,reference=null,timer=null;
+
+      function onOrientation(e){
+        if(!active || e.alpha==null || e.beta==null || e.gamma==null)return;
+        const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+        euler.set(rad(e.beta),rad(e.alpha),-rad(e.gamma),'YXZ');
+        raw=new T.Quaternion().setFromEuler(euler).multiply(fix).multiply(q.setFromAxisAngle(zAxis,-rad(angle)));
+        if(!reference){ reference=raw.clone(); clearTimeout(timer); status.textContent='Tracking active — turn the phone slowly'; }
+        view.object3D.quaternion.copy(saved.rotation).multiply(reference.clone().invert().multiply(raw));
+      }
+      // Render two cameras separated by 64 mm into the left/right halves.
+      renderer.render=function(world,camera){
+        if(!active || camera!==scene.camera)return renderOriginal(world,camera);
+        world.updateMatrixWorld(true); camera.updateMatrixWorld(true); stereo.update(camera);
+        renderer.getSize(size); const w=Math.floor(size.x/2),h=size.y;
+        const oldScissor=renderer.getScissorTest(); renderer.getViewport(viewport); renderer.getScissor(scissor);
+        try {
+          renderer.setScissorTest(true);
+          renderer.setViewport(0,0,w,h); renderer.setScissor(0,0,w,h); renderOriginal(world,stereo.cameraL);
+          renderer.setViewport(w,0,size.x-w,h); renderer.setScissor(w,0,size.x-w,h); renderOriginal(world,stereo.cameraR);
+        } finally { renderer.setScissorTest(oldScissor); renderer.setViewport(viewport); renderer.setScissor(scissor); }
+      };
+      enter.disabled=false; status.textContent='Normal view';
+      enter.onclick=async()=>{
+        if(active)return;
+        if(!window.isSecureContext){status.textContent='Use HTTPS for mobile sensors';return;}
+        let trackingAvailable=typeof window.DeviceOrientationEvent!=='undefined';
+        let note='Waiting for sensor data — hold phone horizontally';
+        if(trackingAvailable && typeof DeviceOrientationEvent.requestPermission==='function') {
+          try { if(await DeviceOrientationEvent.requestPermission()!=='granted'){trackingAvailable=false;note='Motion permission denied — stereo preview only';} }
+          catch(e){trackingAvailable=false;note='Motion permission failed — stereo preview only';}
+        }
+        else if(!trackingAvailable)note='Orientation unavailable — stereo preview only';
+        saved={rotation:view.object3D.quaternion.clone()}; reference=null; raw=null;
+        view.setAttribute('look-controls','enabled',false); view.setAttribute('wasd-controls','enabled',false);
+        active=true; $('#design').hidden=true; enter.hidden=true; exit.hidden=false; recenter.hidden=false; status.textContent=note;
+        if(trackingAvailable){
+          window.addEventListener('deviceorientation',onOrientation);
+          timer=setTimeout(()=>{if(active&&!reference)status.textContent='No sensor data — stereo preview only';},5000);
+        }
+      };
+      recenter.onclick=()=>{
+        if(raw&&saved){reference=raw.clone();view.object3D.quaternion.copy(saved.rotation);status.textContent='Tracking active — recentered';}
+        else status.textContent='Cannot recenter: no orientation data';
+      };
+      exit.onclick=()=>{
+        active=false;clearTimeout(timer);window.removeEventListener('deviceorientation',onOrientation);
+        if(saved)view.object3D.quaternion.copy(saved.rotation);
+        view.setAttribute('look-controls','enabled',true); view.setAttribute('wasd-controls','enabled',true);
+        $('#design').hidden=false; enter.hidden=false; exit.hidden=true; recenter.hidden=true; status.textContent='Normal view';
+      };
+    }
+    if(scene.hasLoaded)setupVR(); else scene.addEventListener('loaded',setupVR,{once:true});
+  </script>
+</body>
+</html>
